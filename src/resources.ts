@@ -1,6 +1,10 @@
-import { ResourceTemplate, type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
-import { findMockCity, mockCities, type MockCity } from './mock-data.js'
+import {
+    ProtocolError,
+    ProtocolErrorCode,
+    ResourceTemplate,
+    type McpServer
+} from '@modelcontextprotocol/server'
+import { findMockCity, mockCities, type MockCity } from './mock-data'
 
 const mimeType = 'application/json'
 
@@ -65,8 +69,8 @@ export function registerMockResources(server: McpServer) {
             const city = id ? findMockCity(id) : undefined
 
             if (!city) {
-                throw new McpError(
-                    ErrorCode.InvalidParams,
+                throw new ProtocolError(
+                    ProtocolErrorCode.InvalidParams,
                     `목업 데이터에 '${id ?? ''}' 도시가 없습니다.`
                 )
             }

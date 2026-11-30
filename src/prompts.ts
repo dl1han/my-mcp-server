@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 function buildCodeReviewPrompt(code: string) {
@@ -49,9 +49,9 @@ export function registerPrompts(server: McpServer) {
             title: '코드 리뷰',
             description:
                 '코드를 입력하면 정형화된 코드 리뷰를 수행하도록 지시하는 프롬프트를 반환합니다.',
-            argsSchema: {
+            argsSchema: z.object({
                 code: z.string().min(1).describe('리뷰할 소스 코드')
-            }
+            })
         },
         async ({ code }) => ({
             description: '입력한 코드에 대한 정형화된 코드 리뷰 지시',
