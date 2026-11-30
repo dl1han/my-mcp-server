@@ -1,24 +1,10 @@
-import { existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { loadEnvFile } from 'node:process'
-import { fileURLToPath } from 'node:url'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
-import { registerPrompts } from './prompts.js'
-import { registerMockResources } from './resources.js'
+import { getCloudflareCredentials } from './cloudflare-credentials'
+import { registerPrompts } from './prompts'
+import { registerMockResources } from './resources'
 
-const envFilePath = join(dirname(fileURLToPath(import.meta.url)), '..', '.env')
-if (existsSync(envFilePath)) {
-    loadEnvFile(envFilePath)
-}
-
-// Create server instance
-const server = new McpServer({
-    name: 'typescript-mcp-server',
-    version: '1.0.0'
-})
-
+export function registerMcpServer(server: McpServer) {
 server.registerTool(
     'greet',
     {
@@ -332,7 +318,7 @@ server.registerTool(
     'generate_image',
     {
         description:
-            '프롬프트로 이미지를 생성합니다. Cloudflare Workers AI의 Flux Schnell 모델을 사용합니다.',
+            '프롬프트로 이미지를 생성합니다. Cloudflare Workers AI의 Flux Schnell 모델을 사용하며, 요청 헤더 CLOUDFLARE_ACCOUNT_ID와 CLOUDFLARE_API_TOKEN이 필요합니다.',
         inputSchema: z.object({
             prompt: z
                 .string()
@@ -360,12 +346,11 @@ server.registerTool(
         })
     },
     async ({ prompt, steps, seed }) => {
-        const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
-        const apiToken = process.env.CLOUDFLARE_API_TOKEN
+        const { accountId, apiToken } = getCloudflareCredentials()
 
         if (!accountId || !apiToken) {
             return toolError(
-                'CLOUDFLARE_ACCOUNT_ID와 CLOUDFLARE_API_TOKEN 환경 변수가 필요합니다.'
+                '이미지 생성에는 요청 헤더 CLOUDFLARE_ACCOUNT_ID와 CLOUDFLARE_API_TOKEN이 필요합니다.'
             )
         }
 
@@ -396,7 +381,12 @@ server.registerTool(
         }
 
         if (!response.ok) {
-            return toolError(`이미지를 생성하지 못했습니다. HTTP ${response.status}`)
+            const detail = (await response.text()).trim().slice(0, 500)
+            return toolError(
+                detail
+                    ? `이미지를 생성하지 못했습니다. HTTP ${response.status}: ${detail}`
+                    : `이미지를 생성하지 못했습니다. HTTP ${response.status}`
+            )
         }
 
         const data = (await response.json()) as {
@@ -442,12 +432,6 @@ server.registerTool(
     }
 )
 
-registerPrompts(server)
-registerMockResources(server)
-
-server
-    .connect(new StdioServerTransport())
-    .catch(console.error)
-    .then(() => {
-        console.error('MCP server started')
-    })
+    registerPrompts(server)
+    registerMockResources(server)
+}

@@ -70,6 +70,9 @@ web_modules/
 .env.*
 !.env.example
 
+# Local Cursor MCP client config. May contain Cloudflare credentials.
+.cursor/mcp.json
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
